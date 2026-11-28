@@ -17,8 +17,19 @@ Cloudflare.
 
 The selection is kept in the URL (so it can be bookmarked or shared) and on the device.
 
-Learn mode (accompaniment, metronome, looping) and Tune mode (microphone, cents, scoring,
-history) come next.
+### Learn mode
+
+- Play the scale as accompaniment at 30 to 200 bpm, with the sheet music highlighting
+  each note as it sounds. Tempo can change while playing.
+- Switches for a metronome tap (accent on each bar), looping until stopped, a one-bar
+  count-in, and a drone on the tonic for intonation work. Settings are remembered on the
+  device.
+- The controls stay pinned to the bottom of the screen while the music scrolls.
+
+On iPhone the audio starts from the Play button, plays with the silent switch on, keeps
+the screen awake while playing, and stops when the app goes to the background.
+
+Tune mode (microphone, cents, scoring, history) comes next.
 
 ## How the fingerings are chosen
 
@@ -43,7 +54,11 @@ npx tsx scripts/print-fingerings.ts D major 3     # key, type, octaves, [start o
   and clefs. Later modes read the same `Score` and refer to notes by `index`.
 - `src/notation/scoreView.ts` renders a `Score` with VexFlow, one SVG per line, and has
   `highlight(index)` and `setNoteColor(index, color)` for Learn and Tune modes.
-- `src/ui/picker.ts` the scale picker; `src/state.ts` the URL and storage state.
+- `src/audio/` Learn mode playback: `timeline.ts` (pure: what happens on each beat,
+  count-in and looping), `engine.ts` (Web Audio tone, click, drone, reverb and the iOS
+  audio unlock) and `player.ts` (lookahead scheduler and highlight timing).
+- `src/ui/picker.ts` the scale picker, `src/ui/learn.ts` the Learn controls;
+  `src/state.ts` the URL and storage state.
 
 ## Development
 

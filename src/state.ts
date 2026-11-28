@@ -46,3 +46,59 @@ export function saveSpec(spec: ScaleSpec): void {
     // Ignore: the hash still holds the selection.
   }
 }
+
+export type Mode = 'learn' | 'tune';
+const MODE_KEY = 'csc.mode';
+const PLAYBACK_KEY = 'csc.playback';
+
+export interface StoredPlayback {
+  tempo: number;
+  metronome: boolean;
+  loop: boolean;
+  countIn: boolean;
+  drone: boolean;
+}
+
+export const DEFAULT_PLAYBACK: StoredPlayback = { tempo: 60, metronome: true, loop: false, countIn: true, drone: false };
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not persisted; fine.
+  }
+}
+
+export function loadMode(): Mode {
+  return read(MODE_KEY) === 'tune' ? 'tune' : 'learn';
+}
+
+export function saveMode(mode: Mode): void {
+  write(MODE_KEY, mode);
+}
+
+export function loadPlayback(): StoredPlayback {
+  const out = { ...DEFAULT_PLAYBACK };
+  try {
+    const raw = JSON.parse(read(PLAYBACK_KEY) ?? '{}') as Partial<StoredPlayback>;
+    if (typeof raw.tempo === 'number' && raw.tempo >= 30 && raw.tempo <= 200) out.tempo = Math.round(raw.tempo);
+    for (const k of ['metronome', 'loop', 'countIn', 'drone'] as const) {
+      if (typeof raw[k] === 'boolean') out[k] = raw[k];
+    }
+  } catch {
+    // Corrupt value: use the defaults.
+  }
+  return out;
+}
+
+export function savePlayback(p: StoredPlayback): void {
+  write(PLAYBACK_KEY, JSON.stringify(p));
+}

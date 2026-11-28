@@ -5,8 +5,10 @@ import { fullNameOf } from './music/pitch';
 import { STRINGS } from './music/cello';
 import { ScoreView } from './notation/scoreView';
 import { createPicker } from './ui/picker';
-import { loadSpec, saveSpec } from './state';
+import { loadMode, loadPlayback, loadSpec, saveMode, savePlayback, saveSpec, type Mode } from './state';
 import type { ScaleSpec } from './music/scales';
+import { Player } from './audio/player';
+import { createLearnPanel } from './ui/learn';
 
 const titleEl = document.getElementById('scale-title')!;
 const detailEl = document.getElementById('note-detail')!;
@@ -14,10 +16,75 @@ let score: Score;
 
 const view = new ScoreView(document.getElementById('score')!, {
   onNoteTap: (i) => {
-    view.highlight(i, { scroll: false });
+    // While playing, the highlight follows the accompaniment; a tap only shows details.
+    if (!player.isPlaying) view.highlight(i, { scroll: false });
     showDetail(i);
   },
 });
+
+// ---- Learn mode ----
+const playback = loadPlayback();
+
+function idleStatus(): string {
+  const secs = Math.round((score.totalBeats * 60) / playback.tempo);
+  return `${score.notes.length} notes · ${secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)} min ${secs % 60} s`}`;
+}
+
+const player = new Player(playback, {
+  onNote: (i) => view.highlight(i),
+  onBeat: ({ countIn, pass, beatInBar }) => {
+    learn.setBeat(beatInBar);
+    if (countIn !== null) learn.setStatus(`Count-in · ${countIn}`);
+    else learn.setStatus(playback.loop ? `Playing · pass ${(pass ?? 0) + 1}` : 'Playing');
+  },
+  onStop: () => {
+    learn.setPlaying(false);
+    view.highlight(null);
+    learn.setStatus(idleStatus());
+  },
+});
+
+const learn = createLearnPanel(document.getElementById('learn-panel')!, playback, {
+  onPlay: () => {
+    learn.setPlaying(true);
+    detailEl.textContent = '';
+    learn.setStatus(playback.countIn ? 'Count-in' : 'Playing');
+    void player.start(score);
+  },
+  onStop: () => player.stop(),
+  onChange: (change) => {
+    Object.assign(playback, change);
+    savePlayback(playback);
+    player.update(change);
+    if (!player.isPlaying) learn.setStatus(idleStatus());
+  },
+});
+
+// Keep the highlighted line clear of the pinned controls when scrolling to it.
+const learnPanelEl = document.getElementById('learn-panel')!;
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--transport-h', `${learnPanelEl.offsetHeight}px`);
+}).observe(learnPanelEl);
+
+// Audio stops when the page is hidden on iPhone anyway; stop cleanly so the UI matches.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) player.stop();
+});
+
+// ---- Mode switch (Tune mode arrives in a later step) ----
+const tabs = [...document.querySelectorAll<HTMLButtonElement>('.mode-switch button')];
+function setMode(mode: Mode) {
+  if (mode !== 'learn') player.stop();
+  for (const t of tabs) {
+    const on = t.dataset.mode === mode;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+  }
+  saveMode(mode);
+}
+for (const t of tabs) t.addEventListener('click', () => setMode(t.dataset.mode as Mode));
+setMode(loadMode());
 
 function fingerName(f: Score['notes'][number]['fingering']['finger']): string {
   if (f === 0) return 'open string';
@@ -34,6 +101,7 @@ function showDetail(i: number) {
 }
 
 function show(spec: ScaleSpec) {
+  player.stop();
   score = buildScore(spec);
   titleEl.textContent = score.title;
   detailEl.textContent = '';
@@ -41,6 +109,7 @@ function show(spec: ScaleSpec) {
   view.clearColors();
   view.render(score);
   saveSpec(spec);
+  learn.setStatus(idleStatus());
 }
 
 const initial = loadSpec();
