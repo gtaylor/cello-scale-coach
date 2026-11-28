@@ -180,8 +180,15 @@ function stateCost(st: State): number {
   return c;
 }
 
+const OFFSET_CACHE = new WeakMap<Frame, Map<Finger, number>>();
+
 function offsetOf(f: Frame, finger: Finger): number | undefined {
-  return fingerOffsets(f).find(([fi]) => fi === finger)?.[1];
+  let m = OFFSET_CACHE.get(f);
+  if (!m) {
+    m = new Map(fingerOffsets(f));
+    OFFSET_CACHE.set(f, m);
+  }
+  return m.get(finger);
 }
 
 function fingerRank(f: Finger): number {
@@ -209,9 +216,8 @@ function transitionCost(a: State, b: State, ascending: boolean): number {
     // Crossing against the direction of the scale means doubling back.
     if (ascending ? b.string < a.string : b.string > a.string) c += 3;
   }
-  const fa = frameKey(a.frame);
-  const fb = frameKey(b.frame);
-  if (fa === fb) {
+  // Frames are shared objects from FRAMES, so identity means the same frame.
+  if (a.frame === b.frame) {
     // Above the neck, steps should use neighbouring fingers rather than skip one.
     if (!crossing && a.frame.kind !== 'neck' && a.finger !== 0 && b.finger !== 0) {
       const gap = Math.abs(fingerRank(a.finger) - fingerRank(b.finger));

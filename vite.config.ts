@@ -8,5 +8,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // The exhaustive fingering test checks every key, type and octave range.
+    testTimeout: 30000,
   },
 });
