@@ -15,6 +15,12 @@
     </header>
     <main class="app">
       <section class="card picker" id="picker" aria-label="Choose a scale"></section>
+      <div class="mode-bar">
+        <div class="segmented mode-switch" role="tablist" aria-label="Mode">
+          <button type="button" role="tab" id="tab-learn" data-mode="learn" aria-controls="learn-panel">Learn</button>
+          <button type="button" role="tab" id="tab-tune" data-mode="tune" aria-controls="tune-panel">Tune</button>
+        </div>
+      </div>
       <section class="card sheet" aria-labelledby="scale-title">
         <div class="sheet-head">
           <h2 id="scale-title"></h2>
@@ -22,6 +28,10 @@
         </div>
         <div class="score" id="score"></div>
         <p class="note-detail" id="note-detail" aria-live="polite"></p>
+      </section>
+      <section class="card transport" id="learn-panel" role="tabpanel" aria-labelledby="tab-learn"></section>
+      <section class="card transport tune-soon" id="tune-panel" role="tabpanel" aria-labelledby="tab-tune" hidden>
+        <p><strong>Tune mode is coming next.</strong> It will listen through the microphone, show how many cents sharp or flat each note is, and score each run.</p>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
