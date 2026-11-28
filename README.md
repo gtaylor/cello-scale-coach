@@ -101,9 +101,21 @@ npm run build      # type check and build to dist/
 
 ## Deploying to Cloudflare
 
-Either option works; nothing is configured yet.
+The app deploys as a Cloudflare Worker that serves only static assets (`wrangler.jsonc`),
+built and deployed by Cloudflare's Git integration (Workers Builds) on every push to
+`main`. There is no server code.
 
-- **Cloudflare Pages (Git integration):** connect this repository, set the build command
-  to `npm run build` and the output directory to `dist`.
-- **Workers static assets:** `npx wrangler login`, then `npm run deploy` (uses
-  `wrangler.jsonc`).
+One-time setup in the Cloudflare dashboard:
+
+1. Workers & Pages, then Create, then Import a repository. Connect GitHub and pick
+   `gtaylor/cello-scale-coach`.
+2. Project name: `cello-scale-coach` (it must match `name` in `wrangler.jsonc`).
+3. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
+   Root directory: leave empty. Production branch: `main`.
+4. Save and deploy. The app is served at `https://cello-scale-coach.<subdomain>.workers.dev`.
+
+Pull requests get preview builds automatically if "Builds for non-production branches"
+is on. `public/_headers` sets the microphone permission policy and long caching for
+Vite's hashed assets.
+
+To deploy by hand instead: `npx wrangler login`, then `npm run deploy`.
