@@ -5,19 +5,21 @@ import { fullNameOf } from './music/pitch';
 import { STRINGS } from './music/cello';
 import { ScoreView } from './notation/scoreView';
 import { createPicker } from './ui/picker';
-import { loadMode, loadPlayback, loadSpec, saveMode, savePlayback, saveSpec, type Mode } from './state';
+import { loadMode, loadPlayback, loadSpec, saveMode, savePlayback, saveSpec, specToQuery, type Mode } from './state';
 import type { ScaleSpec } from './music/scales';
 import { Player } from './audio/player';
 import { createLearnPanel } from './ui/learn';
+import { TuneMode } from './ui/tune';
 
 const titleEl = document.getElementById('scale-title')!;
 const detailEl = document.getElementById('note-detail')!;
 let score: Score;
+let mode: Mode = 'learn';
 
 const view = new ScoreView(document.getElementById('score')!, {
   onNoteTap: (i) => {
-    // While playing, the highlight follows the accompaniment; a tap only shows details.
-    if (!player.isPlaying) view.highlight(i, { scroll: false });
+    // While playing or listening, the highlight follows the music; a tap only shows details.
+    if (!player.isPlaying && !tune.listening) view.highlight(i, { scroll: false });
     showDetail(i);
   },
 });
@@ -60,21 +62,41 @@ const learn = createLearnPanel(document.getElementById('learn-panel')!, playback
   },
 });
 
+// ---- Tune mode ----
+const tunePanelEl = document.getElementById('tune-panel')!;
+const tuneResultsEl = document.getElementById('tune-results')!;
+const tune = new TuneMode({
+  view,
+  panel: tunePanelEl,
+  results: tuneResultsEl,
+  onListen: () => player.stop(),
+});
+
 // Keep the highlighted line clear of the pinned controls when scrolling to it.
 const learnPanelEl = document.getElementById('learn-panel')!;
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty('--transport-h', `${learnPanelEl.offsetHeight}px`);
-}).observe(learnPanelEl);
+const pinnedObserver = new ResizeObserver(() => {
+  const h = Math.max(learnPanelEl.offsetHeight, tunePanelEl.offsetHeight);
+  document.documentElement.style.setProperty('--transport-h', `${h}px`);
+});
+pinnedObserver.observe(learnPanelEl);
+pinnedObserver.observe(tunePanelEl);
 
 // Audio stops when the page is hidden on iPhone anyway; stop cleanly so the UI matches.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) player.stop();
+  if (document.hidden) {
+    player.stop();
+    tune.stop();
+  }
 });
 
-// ---- Mode switch (Tune mode arrives in a later step) ----
+// ---- Mode switch ----
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('.mode-switch button')];
-function setMode(mode: Mode) {
+function setMode(next: Mode) {
+  mode = next;
   if (mode !== 'learn') player.stop();
+  if (mode === 'tune') tune.show();
+  else tune.hide();
+  tuneResultsEl.hidden = mode !== 'tune';
   for (const t of tabs) {
     const on = t.dataset.mode === mode;
     t.setAttribute('aria-selected', String(on));
@@ -97,7 +119,8 @@ function showDetail(i: number) {
   const f = n.fingering;
   const s = STRINGS[f.string];
   const where = f.finger === 0 ? '' : ` · ${f.position === 'Thumb' ? 'thumb position' : f.position === '½' ? 'half position' : `${f.position} position`}${f.extended ? ', extended' : ''}`;
-  detailEl.textContent = `${fullNameOf(n.pitch)} · ${s.name} string (${s.roman}) · ${fingerName(f.finger)}${where}`;
+  const extra = mode === 'tune' ? tune.detailFor(i) : '';
+  detailEl.textContent = `${fullNameOf(n.pitch)} · ${s.name} string (${s.roman}) · ${fingerName(f.finger)}${where}${extra ? ` · ${extra}` : ''}`;
 }
 
 function show(spec: ScaleSpec) {
@@ -110,6 +133,7 @@ function show(spec: ScaleSpec) {
   view.render(score);
   saveSpec(spec);
   learn.setStatus(idleStatus());
+  tune.setScore(score, specToQuery(spec));
 }
 
 const initial = loadSpec();

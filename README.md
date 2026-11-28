@@ -29,7 +29,33 @@ The selection is kept in the URL (so it can be bookmarked or shared) and on the 
 On iPhone the audio starts from the Play button, plays with the silent switch on, keeps
 the screen awake while playing, and stops when the app goes to the background.
 
-Tune mode (microphone, cents, scoring, history) comes next.
+### Tune mode
+
+- Tap the microphone and play the scale. The sheet music follows you note by note, and a
+  live meter shows the note you are on and how many cents sharp or flat it is.
+- Each note is coloured as you finish it: green within ±5¢, light and dark blue for flat,
+  orange and red for sharp, grey if it was missed.
+- At the end of the scale you get a score out of 100 (each note scores full marks within
+  ±5¢, falling to nothing at ±40¢), the average deviation, and the note furthest off.
+- Playing the first note again, mid-run or after finishing, clears the colours and starts
+  a new run.
+- Scores are kept per scale on this device, with a chart of recent runs and this
+  session's progress. The reference pitch (A = 436 to 445 Hz) can be changed.
+
+The microphone needs an https page (or `localhost`). Browser echo cancellation, noise
+suppression and automatic gain are turned off, since they distort sustained notes.
+
+#### How pitch is measured
+
+`src/tune/pitchDetector.ts` uses the McLeod Pitch Method (a normalised autocorrelation)
+over about 85 ms of audio. It measures the waveform's period rather than looking for the
+loudest frequency, so low notes still read in the right octave when a phone microphone
+hears little of their fundamental. It also knows which notes of the scale to expect and
+uses that to settle octave ambiguity (never to adjust cents). `src/tune/tracker.ts`
+follows the player through the scale and takes each note's median after the first
+100 ms, which leaves out the slide into the note and averages out vibrato. The tests
+check the detector to within 2 cents from open C to D6, including tones with no
+fundamental at all, and score a synthetic two-octave scale played with known intonation.
 
 ## How the fingerings are chosen
 
@@ -57,7 +83,11 @@ npx tsx scripts/print-fingerings.ts D major 3     # key, type, octaves, [start o
 - `src/audio/` Learn mode playback: `timeline.ts` (pure: what happens on each beat,
   count-in and looping), `engine.ts` (Web Audio tone, click, drone, reverb and the iOS
   audio unlock) and `player.ts` (lookahead scheduler and highlight timing).
-- `src/ui/picker.ts` the scale picker, `src/ui/learn.ts` the Learn controls;
+- `src/tune/` Tune mode logic with no DOM: pitch detection, the scale tracker and
+  scoring, intonation colours, and the score history store. `src/audio/mic.ts` is the
+  microphone input.
+- `src/ui/picker.ts` the scale picker, `src/ui/learn.ts` the Learn controls,
+  `src/ui/tune.ts` Tune mode's controls, results and history;
   `src/state.ts` the URL and storage state.
 
 ## Development
