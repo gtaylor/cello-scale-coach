@@ -1,5 +1,5 @@
 // Cloudflare Workers static-assets config. `npm run deploy` builds and deploys.
-// For Cloudflare Pages instead: build command `npm run build`, output directory `dist`.
+// Deployed by Cloudflare Workers Builds (Git integration); see README.
 {
   "name": "cello-scale-coach",
   "compatibility_date": "2026-11-01",
