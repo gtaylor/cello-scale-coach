@@ -23,7 +23,7 @@ The selection is kept in the URL (so it can be bookmarked or shared) and on the 
   each note as it sounds. Tempo can change while playing.
 - Switches for a metronome tap (accent on each bar), looping until stopped, a one-bar
   count-in, and a drone on the tonic for intonation work. Settings are remembered on the
-  device.
+  device, except the drone, which starts off each time the app opens.
 - The controls stay pinned to the bottom of the screen while the music scrolls.
 
 On iPhone the audio starts from the Play button, plays with the silent switch on, keeps
@@ -81,14 +81,38 @@ npx tsx scripts/print-fingerings.ts D major 3     # key, type, octaves, [start o
 - `src/notation/scoreView.ts` renders a `Score` with VexFlow, one SVG per line, and has
   `highlight(index)` and `setNoteColor(index, color)` for Learn and Tune modes.
 - `src/audio/` Learn mode playback: `timeline.ts` (pure: what happens on each beat,
-  count-in and looping), `engine.ts` (Web Audio tone, click, drone, reverb and the iOS
-  audio unlock) and `player.ts` (lookahead scheduler and highlight timing).
+  count-in and looping), `cello.ts` (the recorded solo cello), `engine.ts` (notes,
+  click, drone, reverb and the iOS audio unlock) and `player.ts` (lookahead scheduler
+  and highlight timing).
 - `src/tune/` Tune mode logic with no DOM: pitch detection, the scale tracker and
   scoring, intonation colours, and the score history store. `src/audio/mic.ts` is the
   microphone input.
 - `src/ui/picker.ts` the scale picker, `src/ui/learn.ts` the Learn controls,
   `src/ui/tune.ts` Tune mode's controls, results and history;
   `src/state.ts` the URL and storage state.
+
+## The accompaniment sound
+
+The accompaniment and drone are a recorded solo cello, played without vibrato: the
+University of Iowa Electronic Music Studios'
+[cello recordings](https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISCello2012.html)
+(arco, one file per note), which the studio makes freely available for any project
+without restrictions. There is one recording per semitone from open C (C2) to A5, and
+the top few notes of four-octave scales are A5 retuned. They are 45 mono MP3s, about
+1.3 MB in all, in `public/samples/cello/`. The page starts downloading them a moment
+after it loads; if they haven't arrived within 5 seconds of pressing Play, a synthesized
+tone plays instead.
+
+`scripts/build-cello-samples.py` makes them from the studio's AIFFs. The cellist's
+intonation in those files is often 10 to 40 cents off the label, so the script measures
+the pitch actually played on every take, picks the steadiest take nearest each semitone
+(preferring the lowest position, as in a scale), trims and levels it, and stores its
+exact pitch in `manifest.json`. `src/audio/cello.ts` retunes every note to exact equal
+temperament from that, and also corrects the slightly different pitch at the start of
+the bow stroke, so short notes at fast tempos are in tune as well. The recordings last
+1.5 to 3 seconds; longer notes (slow tempos, the held final tonic, the drone) crossfade
+back into the steady part of the stroke at a point where the waveforms line up, so the
+level and tone hold steady.
 
 ## Development
 

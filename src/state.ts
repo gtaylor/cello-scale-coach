@@ -90,7 +90,8 @@ export function loadPlayback(): StoredPlayback {
   try {
     const raw = JSON.parse(read(PLAYBACK_KEY) ?? '{}') as Partial<StoredPlayback>;
     if (typeof raw.tempo === 'number' && raw.tempo >= 30 && raw.tempo <= 200) out.tempo = Math.round(raw.tempo);
-    for (const k of ['metronome', 'loop', 'countIn', 'drone'] as const) {
+    // The drone isn't remembered: it always starts off, and is turned on per session.
+    for (const k of ['metronome', 'loop', 'countIn'] as const) {
       if (typeof raw[k] === 'boolean') out[k] = raw[k];
     }
   } catch {
