@@ -1,0 +1,181 @@
+{
+  "length": 7.0,
+  "samples": [
+    {
+      "midi": 36,
+      "file": "C2.mp3",
+      "cents": 0.9,
+      "attack": 0.14,
+      "joinIn": 2.28197,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.7,
+      "source": "Strings/Cello Section/susvib/susvib_C1_v3_1.wav"
+    },
+    {
+      "midi": 40,
+      "file": "E2.mp3",
+      "cents": -3.7,
+      "attack": 0.05,
+      "joinIn": 1.70714,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.44,
+      "source": "Strings/Cello Section/susvib/susvib_E1_v3_1.wav"
+    },
+    {
+      "midi": 43,
+      "file": "G2.mp3",
+      "cents": 2.9,
+      "attack": 0.06,
+      "joinIn": 1.55859,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.79,
+      "source": "Strings/Cello Section/susvib/susvib_G1_v3_1.wav"
+    },
+    {
+      "midi": 47,
+      "file": "B2.mp3",
+      "cents": 0.7,
+      "attack": 0.11,
+      "joinIn": 2.02277,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.66,
+      "source": "Strings/Cello Section/susvib/susvib_B1_v3_1.wav"
+    },
+    {
+      "midi": 50,
+      "file": "D3.mp3",
+      "cents": -0.6,
+      "attack": 0.03,
+      "joinIn": 1.96764,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.58,
+      "source": "Strings/Cello Section/susvib/susvib_D2_v3_1.wav"
+    },
+    {
+      "midi": 53,
+      "file": "F3.mp3",
+      "cents": -0.0,
+      "attack": 0.05,
+      "joinIn": 1.36964,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.66,
+      "source": "Strings/Cello Section/susvib/susvib_F2_v3_1.wav"
+    },
+    {
+      "midi": 57,
+      "file": "A3.mp3",
+      "cents": -1.4,
+      "attack": 0.06,
+      "joinIn": 2.10474,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.68,
+      "source": "Strings/Cello Section/susvib/susvib_A2_v3_1.wav"
+    },
+    {
+      "midi": 60,
+      "file": "C4.mp3",
+      "cents": 0.5,
+      "attack": 0.03,
+      "joinIn": 2.07998,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.52,
+      "source": "Strings/Cello Section/susvib/susvib_C3_v3_1.wav"
+    },
+    {
+      "midi": 64,
+      "file": "E4.mp3",
+      "cents": 0.0,
+      "attack": 0.03,
+      "joinIn": 1.26043,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.6,
+      "source": "Strings/Cello Section/susvib/susvib_E3_v3_1.wav"
+    },
+    {
+      "midi": 67,
+      "file": "G4.mp3",
+      "cents": 0.9,
+      "attack": 0.03,
+      "joinIn": 1.33104,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.65,
+      "source": "Strings/Cello Section/susvib/susvib_G3_v3_1.wav"
+    },
+    {
+      "midi": 71,
+      "file": "B4.mp3",
+      "cents": 1.0,
+      "attack": 0.02,
+      "joinIn": 2.12184,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.58,
+      "source": "Strings/Cello Section/susvib/susvib_B3_v3_1.wav"
+    },
+    {
+      "midi": 74,
+      "file": "D5.mp3",
+      "cents": 1.0,
+      "attack": 0.08,
+      "joinIn": 2.39633,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.46,
+      "source": "Strings/Cello Section/susvib/susvib_D4_v3_1.wav"
+    },
+    {
+      "midi": 77,
+      "file": "F5.mp3",
+      "cents": -1.7,
+      "attack": 0.03,
+      "joinIn": 2.27494,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.34,
+      "source": "Strings/Cello Section/susvib/susvib_F4_v3_1.wav"
+    },
+    {
+      "midi": 79,
+      "file": "G5.mp3",
+      "cents": 0.0,
+      "attack": 0.06,
+      "joinIn": 1.33059,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.28,
+      "source": "Strings/Viola Section/susvib/ViolaEns_susvib_G4_v2_1.wav"
+    },
+    {
+      "midi": 83,
+      "file": "B5.mp3",
+      "cents": -0.9,
+      "attack": 0.12,
+      "joinIn": 1.34435,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.24,
+      "source": "Strings/Viola Section/susvib/ViolaEns_susvib_B4_v2_1.wav"
+    },
+    {
+      "midi": 86,
+      "file": "D6.mp3",
+      "cents": 0.8,
+      "attack": 0.26,
+      "joinIn": 1.32739,
+      "joinOut": 6.3,
+      "join": 0.3,
+      "joinMatch": 0.45,
+      "source": "Strings/Viola Section/susvib/ViolaEns_susvib_D5_v2_1.wav"
+    }
+  ]
+}

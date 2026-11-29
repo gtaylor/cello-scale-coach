@@ -1,0 +1,5 @@
+These samples are from VSCO 2: Community Edition by Versilian Studios (Sam Gossner),
+https://versilian-studios.com/vsco-community/ , released under CC0 1.0 Universal.
+Source: https://github.com/sgossner/VSCO-2-CE (Strings/Cello Section/susvib and
+Strings/Viola Section/susvib). Trimmed, levelled, mixed to mono and encoded to MP3 by
+scripts/build-cello-samples.py in this repository.

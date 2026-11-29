@@ -81,14 +81,33 @@ npx tsx scripts/print-fingerings.ts D major 3     # key, type, octaves, [start o
 - `src/notation/scoreView.ts` renders a `Score` with VexFlow, one SVG per line, and has
   `highlight(index)` and `setNoteColor(index, color)` for Learn and Tune modes.
 - `src/audio/` Learn mode playback: `timeline.ts` (pure: what happens on each beat,
-  count-in and looping), `engine.ts` (Web Audio tone, click, drone, reverb and the iOS
-  audio unlock) and `player.ts` (lookahead scheduler and highlight timing).
+  count-in and looping), `cello.ts` (the recorded cello voice), `engine.ts` (notes,
+  click, drone, reverb and the iOS audio unlock) and `player.ts` (lookahead scheduler
+  and highlight timing).
 - `src/tune/` Tune mode logic with no DOM: pitch detection, the scale tracker and
   scoring, intonation colours, and the score history store. `src/audio/mic.ts` is the
   microphone input.
 - `src/ui/picker.ts` the scale picker, `src/ui/learn.ts` the Learn controls,
   `src/ui/tune.ts` Tune mode's controls, results and history;
   `src/state.ts` the URL and storage state.
+
+## The accompaniment sound
+
+The accompaniment and drone are recorded cellos: sustained, vibrato cello-section notes
+from [VSCO 2: Community Edition](https://versilian-studios.com/vsco-community/) by
+Versilian Studios (Sam Gossner), released under CC0. There is one recording every major
+or minor third from open C (C2) to F5, and violas from the same library for G5 to D6,
+the top of four-octave scales. They are 16 mono MP3s of 7 seconds, about 1.4 MB in all,
+in `public/samples/cello/`. The page starts downloading them a moment after it loads; if
+they haven't arrived within 5 seconds of pressing Play, a synthesized tone plays instead.
+
+`scripts/build-cello-samples.py` makes them from the library's WAVs: it trims the
+silence before the bow, levels them, and measures each recording's true pitch, which
+`manifest.json` stores so `src/audio/cello.ts` retunes every note to exact equal
+temperament (the recordings are all within 4 cents to start with). Notes longer than the
+recording, at slow tempos and for the drone, crossfade into a fresh copy at a point the
+script chose so the waveforms line up and the level holds steady. The drone plays two
+copies half a cycle apart so the bowing swells in the recording even out.
 
 ## Development
 

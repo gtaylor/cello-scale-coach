@@ -1,5 +1,6 @@
 /**
- * Web Audio output: a warm bowed-string-like tone for the scale, a woodblock-style
+ * Web Audio output: recorded cello for the scale (see cello.ts; a synthesized bowed tone
+ * stands in until the samples have loaded, or if they can't be), a woodblock-style
  * metronome click, an optional tonic drone, and a little room reverb so long loops are
  * pleasant to practise against.
  *
@@ -10,6 +11,7 @@
  * looping <audio> element, which puts the page in the playback category.
  */
 import { frequencyOf } from '../music/pitch';
+import { CelloSamples, SampleVoice } from './cello';
 
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
@@ -44,6 +46,12 @@ export class AudioEngine {
   private silentAudio: HTMLAudioElement | null = null;
   private drone: { stop: (t: number) => void } | null = null;
   private stateListeners = new Set<(state: string) => void>();
+  private readonly cello = new CelloSamples();
+
+  constructor() {
+    // Download the samples soon after the page loads, so the first Play doesn't wait.
+    if (typeof window !== 'undefined') setTimeout(() => this.cello.prefetch(), 800);
+  }
 
   get context(): AudioContext | null {
     return this.ctx;
@@ -75,6 +83,8 @@ export class AudioEngine {
         // Reported through the state listeners.
       }
     }
+    // Usually already downloaded; on a slow connection play the synth rather than wait long.
+    if (!this.cello.ready) await Promise.race([this.cello.load(ctx), wait(5000)]);
     return ctx;
   }
 
@@ -98,6 +108,18 @@ export class AudioEngine {
   /** Play one note of the scale from `time` for `duration` seconds. */
   playNote(midi: number, time: number, duration: number, level = 1): void {
     const ctx = this.ctx!;
+    const picked = this.cello.pick(midi);
+    if (picked) {
+      const { sample, rate } = picked;
+      // Short notes at fast tempos start a little into the bow stroke so they speak on the beat.
+      const skip = Math.min(sample.attack * 0.6, 0.1) * clamp((0.9 - duration) / 0.6, 0, 1);
+      const gain = 1.8 * level * registerLevel(midi);
+      const v = new SampleVoice(ctx, sample, rate, time, this.noteBus, gain, skip);
+      const end = time + Math.max(duration, 0.06);
+      v.extend(end);
+      v.release(end, 0.22);
+      return;
+    }
     const f = frequencyOf(midi);
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
@@ -108,8 +130,7 @@ export class AudioEngine {
     filter.frequency.setValueAtTime(cutoff * 1.4, time);
     filter.frequency.exponentialRampToValueAtTime(cutoff, time + 0.18);
 
-    // Low notes need more level to be heard on a phone speaker.
-    const peak = 0.32 * level * (midi < 48 ? 1.25 : midi > 76 ? 0.8 : 1);
+    const peak = 0.32 * level * registerLevel(midi);
     const attack = 0.045;
     const release = 0.14;
     const end = time + Math.max(duration, attack + 0.05);
@@ -154,6 +175,31 @@ export class AudioEngine {
     this.stopDrone();
     const ctx = this.ctx!;
     const t = ctx.currentTime;
+    const picked = this.cello.pick(midi);
+    if (picked) {
+      const { sample, rate } = picked;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0, t);
+      bus.gain.linearRampToValueAtTime(0.6, t + 0.6);
+      bus.connect(this.noteBus);
+      // Two copies half a cycle apart, so the recording's own bow swells even out instead of
+      // pulsing every few seconds. Both start past the attack, as the drone fades in anyway.
+      const cycle = sample.joinOut - sample.joinIn;
+      const voices = [0, cycle / 2].map(
+        (d) => new SampleVoice(ctx, sample, rate, t, bus, Math.SQRT1_2, sample.joinIn + d),
+      );
+      const extend = () => voices.forEach((v) => v.extend(ctx.currentTime + 3));
+      extend();
+      const timer = setInterval(extend, 1000);
+      this.drone = {
+        stop: (at) => {
+          clearInterval(timer);
+          voices.forEach((v) => v.release(at, 0.45));
+          setTimeout(() => bus.disconnect(), 2000);
+        },
+      };
+      return;
+    }
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -243,6 +289,19 @@ export class AudioEngine {
     this.clickBus = ctx.createGain();
     this.clickBus.connect(this.master);
   }
+}
+
+/** Low notes need more level to be heard on a phone speaker, high ones a little less. */
+function registerLevel(midi: number): number {
+  return midi < 48 ? 1.25 : midi > 76 ? 0.8 : 1;
+}
+
+function clamp(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
 /** A generated stereo impulse response: decaying noise with the highs fading faster. */
