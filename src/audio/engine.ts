@@ -1,5 +1,5 @@
 /**
- * Web Audio output: recorded cello for the scale (see cello.ts; a synthesized bowed tone
+ * Web Audio output: a recorded solo cello for the scale (see cello.ts; a synthesized bowed tone
  * stands in until the samples have loaded, or if they can't be), a woodblock-style
  * metronome click, an optional tonic drone, and a little room reverb so long loops are
  * pleasant to practise against.
@@ -177,25 +177,14 @@ export class AudioEngine {
     const t = ctx.currentTime;
     const picked = this.cello.pick(midi);
     if (picked) {
-      const { sample, rate } = picked;
-      const bus = ctx.createGain();
-      bus.gain.setValueAtTime(0, t);
-      bus.gain.linearRampToValueAtTime(0.6, t + 0.6);
-      bus.connect(this.noteBus);
-      // Two copies half a cycle apart, so the recording's own bow swells even out instead of
-      // pulsing every few seconds. Both start past the attack, as the drone fades in anyway.
-      const cycle = sample.joinOut - sample.joinIn;
-      const voices = [0, cycle / 2].map(
-        (d) => new SampleVoice(ctx, sample, rate, t, bus, Math.SQRT1_2, sample.joinIn + d),
-      );
-      const extend = () => voices.forEach((v) => v.extend(ctx.currentTime + 3));
-      extend();
-      const timer = setInterval(extend, 1000);
+      // The recording has no vibrato, so it holds steady as it repeats.
+      const voice = new SampleVoice(ctx, picked.sample, picked.rate, t, this.noteBus, 0.6);
+      voice.extend(t + 3);
+      const timer = setInterval(() => voice.extend(ctx.currentTime + 3), 1000);
       this.drone = {
         stop: (at) => {
           clearInterval(timer);
-          voices.forEach((v) => v.release(at, 0.45));
-          setTimeout(() => bus.disconnect(), 2000);
+          voice.release(at, 0.45);
         },
       };
       return;

@@ -1,5 +1,7 @@
-These samples are from VSCO 2: Community Edition by Versilian Studios (Sam Gossner),
-https://versilian-studios.com/vsco-community/ , released under CC0 1.0 Universal.
-Source: https://github.com/sgossner/VSCO-2-CE (Strings/Cello Section/susvib and
-Strings/Viola Section/susvib). Trimmed, levelled, mixed to mono and encoded to MP3 by
-scripts/build-cello-samples.py in this repository.
+Solo cello recordings from the University of Iowa Electronic Music Studios,
+Musical Instrument Samples, "Cello (2012)", arco ff:
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISCello2012.html
+"These recordings have been freely available on this website and may be downloaded and
+used for any projects, without restrictions."
+Trimmed, levelled, mixed to mono and encoded to MP3 by scripts/build-cello-samples.py
+in this repository.

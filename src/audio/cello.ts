@@ -1,16 +1,17 @@
 /**
- * Recorded cello voice for the accompaniment and drone.
+ * Recorded solo cello voice for the accompaniment and drone.
  *
- * The samples are sustained, vibrato cello-section notes from VSCO 2: Community Edition
- * (Versilian Studios, CC0), a minor or major third apart from open C (C2) to F5, with
- * violas for G5 to D6. `scripts/build-cello-samples.py` trims and levels them and measures
- * each one's true pitch, which `manifest.json` records so every note is retuned to exact
- * equal temperament here.
+ * The samples are single bowed notes played without vibrato, from the University of Iowa
+ * Electronic Music Studios' cello recordings (free to use for any project), one for each
+ * semitone from open C (C2) to A5; the top few notes of four-octave scales are A5 retuned.
+ * `scripts/build-cello-samples.py` picks the steadiest take for each note, trims and levels
+ * it, and measures the pitch actually played, which `manifest.json` records so every note
+ * is retuned to exact equal temperament here.
  *
- * Each sample is 7 seconds. A note longer than that (slow tempos, the held final tonic, the
- * drone) carries on by crossfading into a fresh copy of the sample's sustain. The build
- * script picks where that copy starts so its waveform lines up with the outgoing one,
- * since two copies of a steady note crossfaded at a random offset can partly cancel.
+ * The recordings are 1.5 to 3 seconds long. A longer note (slow tempos, the held final
+ * tonic, the drone) carries on by crossfading back into the steady part of the bow stroke.
+ * The build script picks where that copy starts so its waveform lines up with the outgoing
+ * one, since two copies of a steady note crossfaded at a random offset can partly cancel.
  */
 
 export interface SampleInfo {
@@ -28,10 +29,11 @@ export interface SampleInfo {
   join: number;
   /** ...and how well the two waveforms correlate over it (0 to 1). */
   joinMatch: number;
+  /** How far the first ~0.4 s of the bow stroke sits from the steady pitch, in cents. */
+  attackCents: number;
 }
 
 interface Manifest {
-  length: number;
   samples: SampleInfo[];
 }
 
@@ -40,11 +42,8 @@ interface Loaded extends SampleInfo {
 }
 
 const BASE = `${import.meta.env.BASE_URL}samples/cello/`;
-
-/** Highest cello-section recording (F5); the violas above it cover the top of the range. */
-const CELLO_SECTION_TOP = 77;
-/** Highest note the cello-section recordings are stretched up to before the violas take over. */
-const CELLO_TOP = 78;
+/** Seconds over which the attack's pitch error is corrected away (see `copy`). */
+const ATTACK_FIX = 0.45;
 
 export class CelloSamples {
   private raw: Promise<{ manifest: Manifest; data: ArrayBuffer[] }> | null = null;
@@ -104,13 +103,11 @@ export class CelloSamples {
   }
 }
 
-/** Nearest recording to `midi` (cellos up to F#5, violas above), and the rate that tunes it. */
+/** The recording whose real pitch is nearest `midi`, and the rate that tunes it exactly. */
 export function chooseSample<T extends SampleInfo>(all: readonly T[], midi: number, a4 = 440): { sample: T; rate: number } {
-  const cello = all.filter((s) => s.midi <= CELLO_SECTION_TOP);
-  const viola = all.filter((s) => s.midi > CELLO_SECTION_TOP);
-  const pool = midi <= CELLO_TOP && cello.length ? cello : viola.length ? viola : all;
-  let best = pool[0];
-  for (const s of pool) if (Math.abs(s.midi - midi) < Math.abs(best.midi - midi)) best = s;
+  const pitch = (s: T) => s.midi + s.cents / 100;
+  let best = all[0];
+  for (const s of all) if (Math.abs(pitch(s) - midi) < Math.abs(pitch(best) - midi)) best = s;
   const semis = midi - best.midi - best.cents / 100 + 12 * Math.log2(a4 / 440);
   return { sample: best, rate: Math.pow(2, semis / 12) };
 }
@@ -158,6 +155,16 @@ export class SampleVoice implements Voice {
     const g = ctx.createGain();
     const fade = s.join / this.rate;
     this.nextSwap = time + (s.joinOut - offset) / this.rate;
+    if (!fadeIn && offset < 0.2 && s.attackCents) {
+      // Bowed notes often start a little off the pitch they settle on. Start the rate
+      // corrected for that and ramp to the steady correction, so short notes at fast
+      // tempos are in tune too. The ramp uses up a little more (or less) of the buffer,
+      // so the join comes that much sooner (or later) to stay on its matched waveform.
+      const k = Math.pow(2, -s.attackCents / 1200);
+      src.playbackRate.setValueAtTime(this.rate * k, time);
+      src.playbackRate.linearRampToValueAtTime(this.rate, time + ATTACK_FIX);
+      this.nextSwap -= (ATTACK_FIX * (k - 1)) / 2;
+    }
     const ends = this.nextSwap + fade;
     if (fadeIn) g.gain.setValueCurveAtTime(fadeCurve(true, s.joinMatch), time, fade);
     // Fade out over the crossfade, in case a continuation follows (harmless otherwise).
